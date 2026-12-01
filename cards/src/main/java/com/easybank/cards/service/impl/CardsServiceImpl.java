@@ -8,6 +8,7 @@ import com.easybank.cards.exception.ResourceNotFoundException;
 import com.easybank.cards.mapper.CardsMapper;
 import com.easybank.cards.repository.CardsRepository;
 import com.easybank.cards.service.ICardsService;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -21,7 +22,8 @@ import java.util.Random;
 @AllArgsConstructor
 public class CardsServiceImpl implements ICardsService {
 
-    private CardsRepository cardsRepository;;
+    private CardsRepository cardsRepository;
+    private MeterRegistry meterRegistry;
 
 
     @Override
@@ -35,6 +37,8 @@ public class CardsServiceImpl implements ICardsService {
         // Create a new card
         Cards savedCard = cardsRepository.save(createNewCard(mobileNumber));
         log.debug("Created cardNumber: {} for mobileNumber: {}", savedCard.getCardNumber(), mobileNumber);
+        meterRegistry.counter("cards.operations", "operation", "created").increment();
+
     }
 
     private Cards createNewCard(String mobileNumber) {
@@ -70,6 +74,7 @@ public class CardsServiceImpl implements ICardsService {
         CardsMapper.mapToCards(cardsDto, cards);
         cardsRepository.save(cards);
         log.debug("Updated cardNumber: {}", cards.getCardNumber());
+        meterRegistry.counter("cards.operations", "operation", "updated").increment();
         return true;
     }
 
@@ -81,6 +86,7 @@ public class CardsServiceImpl implements ICardsService {
         );
         cardsRepository.delete(cards);
         log.debug("Deleted cardNumber: {} for mobileNumber: {}", cards.getCardNumber(), mobileNumber);
+        meterRegistry.counter("cards.operations", "operation", "deleted").increment();
         return true;
     }
 }

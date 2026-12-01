@@ -12,6 +12,7 @@ import com.eazybytes.accounts.mapper.CustomerMapper;
 import com.eazybytes.accounts.repository.AccountsRepository;
 import com.eazybytes.accounts.repository.CustomerRepository;
 import com.eazybytes.accounts.service.IAccontsService;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,7 @@ import java.util.Random;
 public class AccountsServiceImpl  implements IAccontsService {
     private AccountsRepository accountsRepository;
     private CustomerRepository customerRepository;
+    private MeterRegistry meterRegistry;
 
     @Override
     public void creteAccount(CustomerDto customerDto) {
@@ -38,6 +40,7 @@ public class AccountsServiceImpl  implements IAccontsService {
         Customer savedCustomer = customerRepository.save(customer);
         Accounts savedAccount = accountsRepository.save(createNewAccount(savedCustomer));
         log.debug("Created customerId: {} with accountNumber: {}", savedCustomer.getCustomerId(), savedAccount.getAccountNumber());
+        meterRegistry.counter("accounts.operations", "operation", "created").increment();
 
     }
     private Accounts createNewAccount(Customer customer) {
@@ -84,6 +87,7 @@ public class AccountsServiceImpl  implements IAccontsService {
             customerRepository.save(customer);
             log.debug("Updated accountNumber: {} and customerId: {}", accounts.getAccountNumber(), customerId);
             isUpdated = true;
+            meterRegistry.counter("accounts.operations", "operation", "updated").increment();
         } else {
             log.warn("Update request has no account details for mobileNumber: {}", customerDto.getMobileNumber());
         }
@@ -98,6 +102,7 @@ public class AccountsServiceImpl  implements IAccontsService {
        accountsRepository.deleteByCustomerId(customer.getCustomerId());
        customerRepository.deleteById(customer.getCustomerId());
        log.debug("Deleted customerId: {} and its account", customer.getCustomerId());
+       meterRegistry.counter("accounts.operations", "operation", "deleted").increment();
        return true;
 
     }

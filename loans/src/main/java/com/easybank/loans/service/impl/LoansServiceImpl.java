@@ -8,6 +8,7 @@ import com.easybank.loans.exception.ResourceNotFoundException;
 import com.easybank.loans.mapper.LoansMapper;
 import com.easybank.loans.repository.LoansRepository;
 import com.easybank.loans.service.ILoansService;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,6 +23,7 @@ import java.util.Random;
 public class LoansServiceImpl implements ILoansService {
 
     private LoansRepository loansRepository;
+    private MeterRegistry meterRegistry;
 
     /**
      * @param mobileNumber - Mobile Number of the Customer
@@ -35,6 +37,8 @@ public class LoansServiceImpl implements ILoansService {
         }
         Loans savedLoan = loansRepository.save(createNewLoan(mobileNumber));
         log.debug("Created loanNumber: {} for mobileNumber: {}", savedLoan.getLoanNumber(), mobileNumber);
+        meterRegistry.counter("loans.operations", "operation", "created").increment();
+
     }
 
     /**
@@ -79,6 +83,8 @@ public class LoansServiceImpl implements ILoansService {
         LoansMapper.mapToLoans(loansDto, loans);
         loansRepository.save(loans);
         log.debug("Updated loanNumber: {}", loans.getLoanNumber());
+        meterRegistry.counter("loans.operations", "operation", "updated").increment();
+
         return  true;
     }
 
@@ -93,6 +99,7 @@ public class LoansServiceImpl implements ILoansService {
         );
         loansRepository.deleteById(loans.getLoanId());
         log.debug("Deleted loanNumber: {} for mobileNumber: {}", loans.getLoanNumber(), mobileNumber);
+        meterRegistry.counter("loans.operations", "operation", "deleted").increment();
         return true;
     }
 
