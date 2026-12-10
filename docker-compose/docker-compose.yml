@@ -61,6 +61,20 @@ services:
 #    volumes:
 #      - "/home/mr_cel13/spring/microservices/loans-data:/var/lib/mysql"
 
+
+  grafana-lgtm:
+    image: 'grafana/otel-lgtm'
+    container_name: grafana-lgtm-ms
+    ports:
+      - '3000:3000'
+      - '4317:4317'
+      - '4318:4318'
+    volumes:
+      - grafana-lgtm-data:/data
+    extends:
+      file: common-config.yml
+      service: network-deploy-service
+
   redis:
     image: redis
     ports:
@@ -75,7 +89,7 @@ services:
 
 
   configserver:
-    image: "marcell13/configserver:${IMAGE_TAG:-${IMAGE_TAG:-${IMAGE_TAG:-s7}}}"
+    image: "marcell13/configserver:${IMAGE_TAG:-${IMAGE_TAG:-${IMAGE_TAG:-s11}}}"
     container_name: configserver_service
     ports:
       - "8071:8071"
@@ -95,7 +109,7 @@ services:
       service: microservice-base-config
 
   eurekaserver:
-    image: "marcell13/eurekaserver:${IMAGE_TAG:-s7}"
+    image: "marcell13/eurekaserver:${IMAGE_TAG:-s11}"
     container_name: eurekaserver-ms
     ports:
       - "8070:8070"
@@ -113,7 +127,7 @@ services:
       service: microservice-configserver-config
 
   accounts:
-    image: "marcell13/accounts:${IMAGE_TAG:-${IMAGE_TAG:-s7}}"
+    image: "marcell13/accounts:${IMAGE_TAG:-${IMAGE_TAG:-s11}}"
     container_name: account_service
     ports:
       - "8080:8080"
@@ -140,7 +154,7 @@ services:
       service: microservice-eureka-config
 
   loans:
-    image: "marcell13/loans:${IMAGE_TAG:-${IMAGE_TAG:-s7}}"
+    image: "marcell13/loans:${IMAGE_TAG:-${IMAGE_TAG:-s11}}"
     container_name: loans_service
     ports:
       - "8090:8090"
@@ -165,7 +179,7 @@ services:
       service: microservice-eureka-config
 
   cards:
-    image: "marcell13/cards:${IMAGE_TAG:-${IMAGE_TAG:-s7}}"
+    image: "marcell13/cards:${IMAGE_TAG:-${IMAGE_TAG:-s11}}"
     container_name: cards_service
     ports:
       - "9000:9000"
@@ -191,7 +205,7 @@ services:
       service: microservice-eureka-config
 
   gatewayserver:
-    image: "marcell13/gatewayserver:${IMAGE_TAG:-${IMAGE_TAG:-s7}}"
+    image: "marcell13/gatewayserver:${IMAGE_TAG:-${IMAGE_TAG:-s11}}"
     container_name: gateway_server
     ports:
       - "8072:8072"
@@ -217,3 +231,5 @@ services:
 networks:
   easybank:
     driver: bridge
+volumes:
+  grafana-lgtm-data:
