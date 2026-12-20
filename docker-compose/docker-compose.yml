@@ -61,6 +61,20 @@ services:
 #    volumes:
 #      - "/home/mr_cel13/spring/microservices/loans-data:/var/lib/mysql"
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: keycloak
+    ports:
+      - "127.0.0.1:7080:8080"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: "${KEYCLOAK_ADMIN:-admin}"
+      KC_BOOTSTRAP_ADMIN_PASSWORD: "${KEYCLOAK_ADMIN_PASSWORD:-admin}"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+    command: "start-dev"
+    extends:
+      file: common-config.yml
+      service: network-deploy-service
 
   grafana-lgtm:
     image: 'grafana/otel-lgtm'
@@ -89,7 +103,7 @@ services:
 
 
   configserver:
-    image: "marcell13/configserver:${IMAGE_TAG:-${IMAGE_TAG:-${IMAGE_TAG:-s11}}}"
+    image: "marcell13/configserver:${IMAGE_TAG:-${IMAGE_TAG:-${IMAGE_TAG:-s12}}}"
     container_name: configserver_service
     ports:
       - "8071:8071"
@@ -109,7 +123,7 @@ services:
       service: microservice-base-config
 
   eurekaserver:
-    image: "marcell13/eurekaserver:${IMAGE_TAG:-s11}"
+    image: "marcell13/eurekaserver:${IMAGE_TAG:-s12}"
     container_name: eurekaserver-ms
     ports:
       - "8070:8070"
@@ -127,10 +141,10 @@ services:
       service: microservice-configserver-config
 
   accounts:
-    image: "marcell13/accounts:${IMAGE_TAG:-${IMAGE_TAG:-s11}}"
+    image: "marcell13/accounts:${IMAGE_TAG:-${IMAGE_TAG:-s12}}"
     container_name: account_service
-    ports:
-      - "8080:8080"
+#    ports:
+#      - "8080:8080"
 #    environment:
 #      SPRING_DATASOURCE_URL: "jdbc:mysql://accountsdb:3306/accountsdb"
 
@@ -154,10 +168,10 @@ services:
       service: microservice-eureka-config
 
   loans:
-    image: "marcell13/loans:${IMAGE_TAG:-${IMAGE_TAG:-s11}}"
+    image: "marcell13/loans:${IMAGE_TAG:-${IMAGE_TAG:-s12}}"
     container_name: loans_service
-    ports:
-      - "8090:8090"
+#    ports:
+#      - "8090:8090"
 #    environment:
 #      SPRING_DATASOURCE_URL: "jdbc:mysql://loansdb:3306/loansdb"
     healthcheck:
@@ -179,10 +193,10 @@ services:
       service: microservice-eureka-config
 
   cards:
-    image: "marcell13/cards:${IMAGE_TAG:-${IMAGE_TAG:-s11}}"
+    image: "marcell13/cards:${IMAGE_TAG:-${IMAGE_TAG:-s12}}"
     container_name: cards_service
-    ports:
-      - "9000:9000"
+#    ports:
+#      - "9000:9000"
 #    environment:
 #      SPRING_DATASOURCE_URL: "jdbc:mysql://cardsdb:3306/cardsdb"
 
@@ -205,7 +219,7 @@ services:
       service: microservice-eureka-config
 
   gatewayserver:
-    image: "marcell13/gatewayserver:${IMAGE_TAG:-${IMAGE_TAG:-s11}}"
+    image: "marcell13/gatewayserver:${IMAGE_TAG:-${IMAGE_TAG:-s12}}"
     container_name: gateway_server
     ports:
       - "8072:8072"
@@ -219,11 +233,15 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+
     environment:
       SPRING_DATA_REDIS_CONNECT-TIMEOUT: 2S
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       SPRING_DATA_REDIS_TIMEOUT: 1S
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK-SET-URI: "http://keycloak:8080/realms/master/protocol/openid-connect/certs"
+
+
     extends:
       file: common-config.yml
       service: microservice-eureka-config
@@ -233,3 +251,4 @@ networks:
     driver: bridge
 volumes:
   grafana-lgtm-data:
+  keycloak_data:
