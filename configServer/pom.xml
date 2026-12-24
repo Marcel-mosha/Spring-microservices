@@ -92,7 +92,7 @@
 				<version>3.5.2</version>
 				<configuration>
 					<to>
-						<image>marcell13/configserver:s12</image>
+						<image>marcell13/configserver:s13</image>
 					</to>
 				</configuration>
 			</plugin>

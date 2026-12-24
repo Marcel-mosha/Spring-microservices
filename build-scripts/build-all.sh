@@ -29,6 +29,7 @@ SERVICES=(
     "configServer"
     "eurekaserver"
     "gatewayserver"
+    "message"
 )
 
 SUCCESSFUL=()
