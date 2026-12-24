@@ -2,6 +2,7 @@ package com.eazybytes.accounts.service.impl;
 
 import com.eazybytes.accounts.constants.AccountsConstants;
 import com.eazybytes.accounts.dto.AccountsDto;
+import com.eazybytes.accounts.dto.AccountsMsgDto;
 import com.eazybytes.accounts.dto.CustomerDto;
 import com.eazybytes.accounts.entity.Accounts;
 import com.eazybytes.accounts.entity.Customer;
@@ -15,6 +16,7 @@ import com.eazybytes.accounts.service.IAccontsService;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -28,6 +30,7 @@ public class AccountsServiceImpl  implements IAccontsService {
     private AccountsRepository accountsRepository;
     private CustomerRepository customerRepository;
     private MeterRegistry meterRegistry;
+    private StreamBridge streamBridge;;
 
     @Override
     public void creteAccount(CustomerDto customerDto) {
@@ -41,8 +44,20 @@ public class AccountsServiceImpl  implements IAccontsService {
         Accounts savedAccount = accountsRepository.save(createNewAccount(savedCustomer));
         log.debug("Created customerId: {} with accountNumber: {}", savedCustomer.getCustomerId(), savedAccount.getAccountNumber());
         meterRegistry.counter("accounts.operations", "operation", "created").increment();
+        sendCommunication(savedAccount, savedCustomer);
+
 
     }
+
+    private void sendCommunication(Accounts account, Customer customer) {
+        var accountsMsgDto = new AccountsMsgDto(account.getAccountNumber(), customer.getName(),
+                customer.getEmail(), customer.getMobileNumber());
+        log.info("Sending Communication request for the details: {}", accountsMsgDto);
+        var result = streamBridge.send("sendCommunication-out-0", accountsMsgDto);
+        log.info("Is the Communication request successfully triggered ? : {}", result);
+    }
+
+
     private Accounts createNewAccount(Customer customer) {
         Accounts newAccount = new Accounts();
         newAccount.setCustomerId(customer.getCustomerId());
