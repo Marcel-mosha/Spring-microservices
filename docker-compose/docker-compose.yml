@@ -1,29 +1,29 @@
 name: EasyBank microservices
 services:
 
-#  rabbit:
-#    image: "rabbitmq:4-management"
-#    container_name: rabbit_service
-#    restart: unless-stopped
-#    ports:
-#      - "5672:5672"
-#      - "15672:15672"
-#    deploy:
-#      resources:
-#        limits:
-#          memory: 512m
-#    healthcheck:
-#      test: rabbitmq-diagnostics check_port_connectivity
-#      interval: 10s
-#      timeout: 5s
-#      retries: 10
-#      start_period: 5s
-#    environment:
-#      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?set RABBITMQ_DEFAULT_USER in the env file}
-#      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?set RABBITMQ_DEFAULT_PASS in the env file}
-#    extends:
-#      file: common-config.yml
-#      service: network-deploy-service
+  rabbit:
+    image: "rabbitmq:4-management"
+    container_name: rabbit_service
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    healthcheck:
+      test: rabbitmq-diagnostics check_port_connectivity
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?set RABBITMQ_DEFAULT_USER in the env file}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?set RABBITMQ_DEFAULT_PASS in the env file}
+    extends:
+      file: common-config.yml
+      service: network-deploy-service
 
 #  accountsdb:
 #    container_name: accountsdb
@@ -102,149 +102,161 @@ services:
       service: network-deploy-service
 
 
-#  configserver:
-#    image: "marcell13/configserver:${IMAGE_TAG:-${IMAGE_TAG:-${IMAGE_TAG:-s12}}}"
-#    container_name: configserver_service
+  configserver:
+    image: "marcell13/configserver:${IMAGE_TAG:-${IMAGE_TAG:-${IMAGE_TAG:-s13}}}"
+    container_name: configserver_service
+    ports:
+      - "8071:8071"
+    volumes:
+      - ${HOME}/.ssh/easybank:/root/.ssh:ro
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8071 && printf 'GET /actuator/health/readiness HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"status\":\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    depends_on:
+      rabbit:
+        condition: service_healthy
+    extends:
+      file: common-config.yml
+      service: microservice-base-config
+
+  eurekaserver:
+    image: "marcell13/eurekaserver:${IMAGE_TAG:-s13}"
+    container_name: eurekaserver-ms
+    ports:
+      - "8070:8070"
+    depends_on:
+      configserver:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8070 && printf 'GET /actuator/health/readiness HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"status\":\"UP\"' <&3" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    extends:
+      file: common-config.yml
+      service: microservice-configserver-config
+
+  accounts:
+    image: "marcell13/accounts:${IMAGE_TAG:-${IMAGE_TAG:-s13}}"
+    container_name: account_service
 #    ports:
-#      - "8071:8071"
-#    volumes:
-#      - ${HOME}/.ssh/easybank:/root/.ssh:ro
-#    healthcheck:
-#      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8071 && printf 'GET /actuator/health/readiness HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"status\":\"UP\"' <&3"]
-#      interval: 10s
-#      timeout: 5s
-#      retries: 10
-#      start_period: 5s
-##    depends_on:
-##      rabbit:
-##        condition: service_healthy
-#    extends:
-#      file: common-config.yml
-#      service: microservice-base-config
-
-#  eurekaserver:
-#    image: "marcell13/eurekaserver:${IMAGE_TAG:-s12}"
-#    container_name: eurekaserver-ms
-#    ports:
-#      - "8070:8070"
-#    depends_on:
-#      configserver:
-#        condition: service_healthy
-#    healthcheck:
-#      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8070 && printf 'GET /actuator/health/readiness HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"status\":\"UP\"' <&3" ]
-#      interval: 10s
-#      timeout: 5s
-#      retries: 10
-#      start_period: 5s
-#    extends:
-#      file: common-config.yml
-#      service: microservice-configserver-config
-
-#  accounts:
-#    image: "marcell13/accounts:${IMAGE_TAG:-${IMAGE_TAG:-s12}}"
-#    container_name: account_service
-##    ports:
-##      - "8080:8080"
-##    environment:
-##      SPRING_DATASOURCE_URL: "jdbc:mysql://accountsdb:3306/accountsdb"
-#
-#
-#    healthcheck:
-#      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"status\":\"UP\"' <&3" ]
-#      interval: 10s
-#      timeout: 5s
-#      retries: 10
-#      start_period: 5s
-#
-#    depends_on:
-#      configserver:
-#        condition: service_healthy
-#      eurekaserver:
-#        condition: service_healthy
-##      accountsdb:
-##        condition: service_healthy
-#    extends:
-#      file: common-config.yml
-#      service: microservice-eureka-config
-
-#  loans:
-#    image: "marcell13/loans:${IMAGE_TAG:-${IMAGE_TAG:-s12}}"
-#    container_name: loans_service
-##    ports:
-##      - "8090:8090"
-##    environment:
-##      SPRING_DATASOURCE_URL: "jdbc:mysql://loansdb:3306/loansdb"
-#    healthcheck:
-#      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8090 && printf 'GET /actuator/health/readiness HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"status\":\"UP\"' <&3" ]
-#      interval: 10s
-#      timeout: 5s
-#      retries: 10
-#      start_period: 5s
-#
-#    depends_on:
-#      configserver:
-#        condition: service_healthy
-#      eurekaserver:
-#        condition: service_healthy
-##      loansdb:
-##        condition: service_healthy
-#    extends:
-#      file: common-config.yml
-#      service: microservice-eureka-config
-
-#  cards:
-#    image: "marcell13/cards:${IMAGE_TAG:-${IMAGE_TAG:-s12}}"
-#    container_name: cards_service
-##    ports:
-##      - "9000:9000"
-##    environment:
-##      SPRING_DATASOURCE_URL: "jdbc:mysql://cardsdb:3306/cardsdb"
-#
-#    healthcheck:
-#      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /actuator/health/readiness HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"status\":\"UP\"' <&3" ]
-#      interval: 10s
-#      timeout: 5s
-#      retries: 10
-#      start_period: 5s
-#
-#    depends_on:
-#      configserver:
-#        condition: service_healthy
-#      eurekaserver:
-#        condition: service_healthy
-##      cardsdb:
-##        condition: service_healthy
-#    extends:
-#      file: common-config.yml
-#      service: microservice-eureka-config
-
-#  gatewayserver:
-#    image: "marcell13/gatewayserver:${IMAGE_TAG:-${IMAGE_TAG:-s12}}"
-#    container_name: gateway_server
-#    ports:
-#      - "8072:8072"
-#
-#    depends_on:
-#      accounts:
-#        condition: service_healthy
-#      loans:
-#        condition: service_healthy
-#      cards:
-#        condition: service_healthy
-#      redis:
-#        condition: service_healthy
-#
+#      - "8080:8080"
 #    environment:
-#      SPRING_DATA_REDIS_CONNECT-TIMEOUT: 2S
-#      SPRING_DATA_REDIS_HOST: redis
-#      SPRING_DATA_REDIS_PORT: 6379
-#      SPRING_DATA_REDIS_TIMEOUT: 1S
-#      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK-SET-URI: "http://keycloak:8080/realms/master/protocol/openid-connect/certs"
-#
-#
-#    extends:
-#      file: common-config.yml
-#      service: microservice-eureka-config
+#      SPRING_DATASOURCE_URL: "jdbc:mysql://accountsdb:3306/accountsdb"
+
+
+    healthcheck:
+      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"status\":\"UP\"' <&3" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+    depends_on:
+      configserver:
+        condition: service_healthy
+      eurekaserver:
+        condition: service_healthy
+      rabbit:
+        condition: service_healthy
+#      accountsdb:
+#        condition: service_healthy
+    extends:
+      file: common-config.yml
+      service: microservice-eureka-config
+
+  loans:
+    image: "marcell13/loans:${IMAGE_TAG:-${IMAGE_TAG:-s13}}"
+    container_name: loans_service
+#    ports:
+#      - "8090:8090"
+#    environment:
+#      SPRING_DATASOURCE_URL: "jdbc:mysql://loansdb:3306/loansdb"
+    healthcheck:
+      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8090 && printf 'GET /actuator/health/readiness HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"status\":\"UP\"' <&3" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+    depends_on:
+      configserver:
+        condition: service_healthy
+      eurekaserver:
+        condition: service_healthy
+#      loansdb:
+#        condition: service_healthy
+    extends:
+      file: common-config.yml
+      service: microservice-eureka-config
+
+  cards:
+    image: "marcell13/cards:${IMAGE_TAG:-${IMAGE_TAG:-s13}}"
+    container_name: cards_service
+#    ports:
+#      - "9000:9000"
+#    environment:
+#      SPRING_DATASOURCE_URL: "jdbc:mysql://cardsdb:3306/cardsdb"
+
+    healthcheck:
+      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /actuator/health/readiness HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"status\":\"UP\"' <&3" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+    depends_on:
+      configserver:
+        condition: service_healthy
+      eurekaserver:
+        condition: service_healthy
+#      cardsdb:
+#        condition: service_healthy
+    extends:
+      file: common-config.yml
+      service: microservice-eureka-config
+
+  gatewayserver:
+    image: "marcell13/gatewayserver:${IMAGE_TAG:-${IMAGE_TAG:-s13}}"
+    container_name: gateway_server
+    ports:
+      - "8072:8072"
+
+    depends_on:
+      accounts:
+        condition: service_healthy
+      loans:
+        condition: service_healthy
+      cards:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    environment:
+      SPRING_DATA_REDIS_CONNECT-TIMEOUT: 2S
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_TIMEOUT: 1S
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK-SET-URI: "http://keycloak:8080/realms/master/protocol/openid-connect/certs"
+
+
+    extends:
+      file: common-config.yml
+      service: microservice-eureka-config
+
+  message:
+    image: "marcell13/message:${IMAGE_TAG:-s13}"
+    container_name: message_service
+    depends_on:
+      rabbit:
+        condition: service_healthy
+    extends:
+      file: common-config.yml
+      service: microservice-base-config
 
 networks:
   easybank:
