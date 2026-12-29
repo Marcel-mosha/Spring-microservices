@@ -35,12 +35,12 @@ spring:
   config:
     import: "optional:configserver:http://localhost:8071/"
 
-  rabbitmq:
-    host: "localhost"
-    port: 5672
-    username: "guest"
-    password: "guest"
-    connection-timeout: 10s
+#  rabbitmq:
+#    host: "localhost"
+#    port: 5672
+#    username: "guest"
+#    password: "guest"
+#    connection-timeout: 10s
 
   cloud:
     function:
@@ -52,6 +52,10 @@ spring:
           group: ${spring.application.name}
         sendCommunication-out-0:
           destination: send-communication
+      kafka:
+        binder:
+          brokers:
+              - localhost:9092
 
 eureka:
   instance:
